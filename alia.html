@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ALIA - نظام الفهرسة الذكي</title>
+    
+    <!-- تحميل Tailwind CSS للتنسيق -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- تحميل مكتبة html2canvas لالتقاط الصور -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <!-- تحميل مكتبة أيقونات Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* تأثيرات حركية لواجهة البداية */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+            100% { transform: translateY(0px); }
+        }
+        .animate-float {
+            animation: float 4s ease-in-out infinite;
+        }
+        .bg-animated-gradient {
+            background: linear-gradient(-45deg, #4f46e5, #9333ea, #db2777, #4f46e5);
+            background-size: 400% 400%;
+            animation: gradient 15s ease infinite;
+        }
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* إعدادات الطباعة */
+        @media print {
+            @page {
+                size: auto;
+                margin: 0; /* إزالة هوامش الصفحة الافتراضية */
+            }
+            body {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+                background-color: white !important;
+            }
+            /* إخفاء كل شيء باستثناء منطقة الطباعة */
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .card-container {
+                box-shadow: none !important;
+                border: 1px solid #ccc !important;
+                margin: 1cm auto !important; /* هوامش بسيطة للقص */
+                width: 12.7cm !important; /* العرض القياسي 5 بوصة */
+                height: 7.62cm !important; /* الطول القياسي 3 بوصة */
+                page-break-after: always;
+            }
+        }
+
+        /* خطوط مخصصة للبطاقة */
+        .card-font {
+            font-family: "Times New Roman", Times, serif;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased bg-gray-100 text-gray-800">
+
+    <!-- ================= شاشة البداية ================= -->
+    <div id="landing-screen" class="min-h-screen bg-animated-gradient flex flex-col items-center justify-center text-white overflow-hidden relative" dir="ltr">
+        <div class="absolute inset-0 bg-black opacity-20"></div>
+        
+        <div class="relative z-10 flex flex-col items-center">
+            <div class="flex items-center gap-4 mb-2 animate-float">
+                <i data-lucide="sparkles" class="w-12 h-12 text-yellow-300"></i>
+                <h1 class="text-8xl md:text-9xl font-extrabold tracking-widest drop-shadow-2xl">ALIA</h1>
+                <i data-lucide="sparkles" class="w-12 h-12 text-yellow-300"></i>
+            </div>
+            
+            <p class="text-2xl md:text-3xl mb-12 font-light tracking-wide text-indigo-100 animate-pulse text-center" dir="rtl">
+                نظام الفهرسة الذكي
+            </p>
+            
+            <button onclick="switchScreen('login-screen')" class="group relative px-12 py-4 bg-white text-indigo-700 font-bold text-2xl rounded-full shadow-[0_0_40px_rgba(255,255,255,0.4)] hover:shadow-[0_0_60px_rgba(255,255,255,0.6)] hover:scale-105 transition-all duration-300 flex items-center gap-4" dir="rtl">
+                ابدأ الآن
+                <i data-lucide="arrow-left" class="w-7 h-7 group-hover:-translate-x-2 transition-transform"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= شاشة تسجيل الدخول ================= -->
+    <div id="login-screen" class="min-h-screen bg-gray-50 flex items-center justify-center p-4 relative overflow-hidden hidden" dir="rtl">
+        <div class="bg-white p-10 rounded-3xl shadow-2xl w-full max-w-md relative z-10 border border-gray-100 transform transition-all">
+            <div class="text-center mb-8">
+                <div class="inline-flex p-4 bg-indigo-50 rounded-full mb-4">
+                    <i data-lucide="user-circle" class="w-20 h-20 text-indigo-600"></i>
+                </div>
+                <h2 class="text-3xl font-bold text-gray-800 mb-2">مرحباً بك في ALIA</h2>
+                <p class="text-gray-500">يرجى إدخال اسمك للمتابعة</p>
+            </div>
+            
+            <div class="space-y-6">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">اسم المستخدم</label>
+                    <input type="text" id="username-input" class="w-full p-4 border border-gray-200 rounded-xl focus:ring-4 focus:ring-indigo-100 focus:border-indigo-500 outline-none transition-all text-lg text-center font-medium" placeholder="أدخل اسمك هنا..." onkeyup="checkEnter(event)">
+                </div>
+                <button id="login-btn" onclick="handleLogin()" class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white py-4 rounded-xl shadow-lg hover:shadow-xl transition-all font-bold text-lg flex justify-center items-center gap-2" disabled>
+                    متابعة <i data-lucide="arrow-left" class="w-6 h-6"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= شاشة التطبيق الرئيسية ================= -->
+    <div id="main-screen" class="min-h-screen p-4 md:p-8 hidden" dir="rtl">
+        
+        <!-- الترويسة -->
+        <header class="mb-8 text-center no-print relative">
+            <button onclick="switchScreen('login-screen')" class="absolute right-0 top-0 text-gray-500 hover:text-indigo-600 flex items-center gap-1 transition font-medium bg-white px-4 py-2 rounded-lg shadow-sm">
+                <i data-lucide="arrow-right" class="w-5 h-5"></i> رجوع
+            </button>
+            <h1 class="text-3xl font-bold text-indigo-700 mb-2 flex items-center justify-center gap-2">
+                <i data-lucide="book" class="w-8 h-8"></i>
+                ALIA - مُولّد بطاقات الفهرسة
+            </h1>
+            <p class="text-gray-600">
+                مرحباً <span id="display-username" class="font-bold text-indigo-600"></span>، أدخل بيانات الوعاء المعرفي لمعاينة وطباعة بطاقة الفهرسة القياسية
+            </p>
+        </header>
+
+        <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- نموذج الإدخال -->
+            <div class="lg:col-span-5 bg-white p-6 rounded-xl shadow-md no-print">
+                <h2 class="text-xl font-semibold mb-6 border-b pb-2 text-gray-700">بيانات الفهرسة</h2>
+                
+                <form class="space-y-4" onsubmit="event.preventDefault();">
+                    <div>
+                        <label class="flex items-center gap-1 text-sm font-medium text-gray-700 mb-1">
+                            <i data-lucide="hash" class="w-4 h-4"></i> رقم الاستدعاء
+                        </label>
+                        <textarea id="input-callNumber" rows="2" class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none transition" placeholder="مثال: 813.9\nم ن ج">٨١٣٫٩
+م ن ج</textarea>
+                    </div>
+
+                    <div>
+                        <label class="flex items-center gap-1 text-sm font-medium text-gray-700 mb-1">
+                            <i data-lucide="user" class="w-4 h-4"></i> المدخل الرئيسي (المؤلف)
+                        </label>
+                        <input type="text" id="input-author" class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none transition" placeholder="اسم المؤلف." value="نجيب محفوظ.">
+                    </div>
+
+                    <div>
+                        <label class="flex items-center gap-1 text-sm font-medium text-gray-700 mb-1">
+                            <i data-lucide="book" class="w-4 h-4"></i> العنوان وبيان المسئولية
+                        </label>
+                        <textarea id="input-title" rows="2" class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none transition" placeholder="العنوان / المؤلف.">أولاد حارتنا / نجيب محفوظ.</textarea>
+                    </div>
+
+                    <div>
+                        <label class="flex items-center gap-1 text-sm font-medium text-gray-700 mb-1">
+                            <i data-lucide="info" class="w-4 h-4"></i> بيانات النشر
+                        </label>
+                        <input type="text" id="input-publication" class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none transition" placeholder="مكان النشر : الناشر، سنة النشر." value="القاهرة : دار الآداب، ١٩٥٩.">
+                    </div>
+
+                    <div>
+                        <label class="flex items-center gap-1 text-sm font-medium text-gray-700 mb-1">
+                            <i data-lucide="align-left" class="w-4 h-4"></i> الوصف المادي
+                        </label>
+                        <input type="text" id="input-physicalDesc" class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none transition" placeholder="عدد الصفحات ؛ الحجم سم." value="٥٥٢ ص. ؛ ٢٤ سم.">
+                    </div>
+
+                    <div>
+                        <label class="flex items-center gap-1 text-sm font-medium text-gray-700 mb-1">
+                            <i data-lucide="align-left" class="w-4 h-4"></i> الملاحظات (اختياري)
+                        </label>
+                        <textarea id="input-notes" rows="2" class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none transition" placeholder="أي ملاحظات إضافية...">تتضمن ببليوجرافيا وكشافات.</textarea>
+                    </div>
+
+                    <div>
+                        <label class="flex items-center gap-1 text-sm font-medium text-gray-700 mb-1">
+                            <i data-lucide="tags" class="w-4 h-4"></i> المتابعات (رؤوس الموضوعات)
+                        </label>
+                        <textarea id="input-subjects" rows="2" class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none transition" placeholder="1. موضوع أول. 2. موضوع ثان. أ. متابعة.">١. الرواية العربية. ٢. الأدب المصري. أ. العنوان.</textarea>
+                    </div>
+                </form>
+            </div>
+
+            <!-- منطقة المعاينة والبطاقة -->
+            <div class="lg:col-span-7 flex flex-col items-center justify-start pt-4">
+                <div class="w-full flex justify-between items-center mb-4 no-print px-4">
+                    <h2 class="text-xl font-semibold text-gray-700">المعاينة الحية</h2>
+                    <div class="flex gap-2">
+                        <button onclick="handleSaveImage()" class="bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-4 rounded-lg shadow transition flex items-center gap-2 font-medium" title="حفظ البطاقة كصورة عالية الدقة">
+                            <i data-lucide="download" class="w-5 h-5"></i> حفظ كصورة
+                        </button>
+                        <button onclick="window.print()" class="bg-indigo-600 hover:bg-indigo-700 text-white py-2 px-4 rounded-lg shadow transition flex items-center gap-2 font-medium" title="الطباعة المباشرة">
+                            <i data-lucide="printer" class="w-5 h-5"></i> طباعة
+                        </button>
+                    </div>
+                </div>
+
+                <!-- البطاقة الفعلية -->
+                <div id="card-capture-area" class="card-container bg-[#fdfbf7] shadow-xl relative overflow-hidden w-full max-w-[30rem] aspect-[5/3] card-font">
+                    <div class="p-6 h-full flex flex-col text-[14px] leading-relaxed text-gray-900 relative z-10">
+                        
+                        <!-- رقم الاستدعاء -->
+                        <div id="display-callNumber" class="absolute top-6 right-4 w-16 font-bold text-sm text-center leading-tight">
+                            <!-- سيتم تعبئته بواسطة الجافاسكريبت -->
+                        </div>
+
+                        <!-- المحتوى الرئيسي للبطاقة -->
+                        <div class="mr-20 flex-grow">
+                            <!-- المؤلف -->
+                            <div id="display-author" class="font-bold mb-1"></div>
+                            
+                            <!-- العنوان -->
+                            <div id="display-title" class="text-justify mb-1"></div>
+
+                            <!-- بيانات النشر -->
+                            <div id="display-publication" class="text-justify mb-1"></div>
+                            
+                            <!-- الوصف المادي -->
+                            <div id="display-physicalDesc" class="mb-2 pl-4"></div>
+                            
+                            <!-- الملاحظات -->
+                            <div id="display-notes" class="mb-2 pl-4 text-justify"></div>
+                            
+                            <!-- المتابعات -->
+                            <div id="display-subjects" class="mt-auto pt-2 pl-4 text-xs"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <p class="text-sm text-gray-500 mt-6 text-center no-print max-w-md">
+                    ملاحظة: عند الضغط على "طباعة"، سيتم إخفاء جميع عناصر الواجهة وطباعة البطاقة فقط بحجم الفهرس القياسي (3×5 بوصة تقريباً). تأكد من إعدادات طابعتك (إزالة الهوامش).
+                </p>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- سكريبت التطبيق (Vanilla JavaScript) -->
+    <script>
+        // تفعيل أيقونات Lucide
+        lucide.createIcons();
+
+        // ------------------ التنقل بين الشاشات ------------------
+        function switchScreen(screenId) {
+            document.getElementById('landing-screen').classList.add('hidden');
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('main-screen').classList.add('hidden');
+            
+            document.getElementById(screenId).classList.remove('hidden');
+
+            // التركيز على حقل الإدخال عند فتح شاشة الدخول
+            if(screenId === 'login-screen') {
+                document.getElementById('username-input').focus();
+            }
+        }
+
+        // ------------------ إدارة تسجيل الدخول ------------------
+        const usernameInput = document.getElementById('username-input');
+        const loginBtn = document.getElementById('login-btn');
+
+        // تفعيل/تعطيل زر الدخول بناءً على الإدخال
+        usernameInput.addEventListener('input', function(e) {
+            if (e.target.value.trim() !== '') {
+                loginBtn.removeAttribute('disabled');
+            } else {
+                loginBtn.setAttribute('disabled', 'true');
+            }
+        });
+
+        // الدخول عند ضغط Enter
+        function checkEnter(e) {
+            if (e.key === 'Enter' && usernameInput.value.trim() !== '') {
+                handleLogin();
+            }
+        }
+
+        // معالجة الدخول والانتقال للتطبيق
+        function handleLogin() {
+            const username = usernameInput.value.trim();
+            if (username !== '') {
+                document.getElementById('display-username').innerText = username;
+                switchScreen('main-screen');
+                updateCard(); // تحديث البطاقة بالبيانات الافتراضية
+            }
+        }
+
+        // ------------------ تحديث بيانات البطاقة ------------------
+        // ربط جميع حقول الإدخال بدالة التحديث
+        const inputs = ['callNumber', 'author', 'title', 'publication', 'physicalDesc', 'notes', 'subjects'];
+        
+        inputs.forEach(id => {
+            document.getElementById('input-' + id).addEventListener('input', updateCard);
+        });
+
+        function updateCard() {
+            // تحديث الحقول النصية العادية
+            const simpleFields = ['author', 'title', 'publication', 'physicalDesc', 'notes', 'subjects'];
+            simpleFields.forEach(id => {
+                document.getElementById('display-' + id).innerText = document.getElementById('input-' + id).value;
+            });
+
+            // معالجة رقم الاستدعاء (الخط السميك تحت السطر الأول)
+            const callNumberRaw = document.getElementById('input-callNumber').value;
+            const lines = callNumberRaw.split('\n');
+            let callNumberHTML = '';
+            
+            lines.forEach((line, index) => {
+                if (index === 0 && lines.length > 1) {
+                    callNumberHTML += `<div class="border-b-[3px] border-gray-800 pb-0.5 mb-0.5">${line}</div>`;
+                } else {
+                    callNumberHTML += `<div>${line}</div>`;
+                }
+            });
+            
+            document.getElementById('display-callNumber').innerHTML = callNumberHTML;
+        }
+
+        // ------------------ حفظ كصورة ------------------
+        function handleSaveImage() {
+            if (typeof html2canvas === 'undefined') {
+                alert('عذراً، جاري تحميل المكتبة، حاول مرة أخرى بعد لحظات.');
+                return;
+            }
+            
+            const card = document.getElementById('card-capture-area');
+            const authorName = document.getElementById('input-author').value.split(' ')[0] || 'مؤلف';
+            
+            html2canvas(card, {
+                scale: 4, 
+                backgroundColor: '#fdfbf7'
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `بطاقة_فهرسة_${authorName}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            });
+        }
+
+        // تشغيل التحديث المبدئي عند تحميل الصفحة (خلف الكواليس)
+        updateCard();
+    </script>
+</body>
+</html>
